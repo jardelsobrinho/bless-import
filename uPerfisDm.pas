@@ -122,7 +122,7 @@ begin
       vQry.SQL.Text :=
         'select CAMPO_DESTINO, ORIGEM, COLUNA, VALOR_FIXO, VALOR_PADRAO, PADRAO_SE_INEXISTENTE, PADRAO_SE_VAZIO, ' +
         'PADRAO_SE_INVALIDO, GENERATOR, EXPRESSAO, CONSULTA_TABELA, CONSULTA_CAMPO_PESQUISA, ' +
-        'CONSULTA_CAMPO_RETORNO, CONSULTA_SE_NAO_ACHAR, CONSULTA_SQL, TRANSFORMACOES ' +
+        'CONSULTA_CAMPO_RETORNO, CONSULTA_SE_NAO_ACHAR, CONSULTA_SQL, TRANSFORMACOES, ATUALIZAR ' +
         'from PERFIL_CAMPO where ID_PERFIL = :ID order by ORDEM';
       vQry.ParamByName('ID').AsInteger := AId;
       vQry.Open;
@@ -148,6 +148,7 @@ begin
         vCampo.ConsultaSeNaoAchar := AcaoNaoEncontradoPorCodigo(vQry.FieldByName('CONSULTA_SE_NAO_ACHAR').AsString);
         vCampo.ConsultaSql := vQry.FieldByName('CONSULTA_SQL').AsString;
         vCampo.Transformacoes := TextoParaTransformacoes(vQry.FieldByName('TRANSFORMACOES').AsString);
+        vCampo.Atualizar := vQry.FieldByName('ATUALIZAR').AsString = 'S';
         vQry.Next;
       end;
     finally
@@ -251,10 +252,12 @@ begin
       vQry.SQL.Text :=
         'insert into PERFIL_CAMPO (ID_PERFIL, ORDEM, CAMPO_DESTINO, ORIGEM, COLUNA, VALOR_FIXO, VALOR_PADRAO, ' +
         'PADRAO_SE_INEXISTENTE, PADRAO_SE_VAZIO, PADRAO_SE_INVALIDO, GENERATOR, EXPRESSAO, CONSULTA_TABELA, ' +
-        'CONSULTA_CAMPO_PESQUISA, CONSULTA_CAMPO_RETORNO, CONSULTA_SE_NAO_ACHAR, CONSULTA_SQL, TRANSFORMACOES) ' +
+        'CONSULTA_CAMPO_PESQUISA, CONSULTA_CAMPO_RETORNO, CONSULTA_SE_NAO_ACHAR, CONSULTA_SQL, TRANSFORMACOES, ' +
+        'ATUALIZAR) ' +
         'values (:ID_PERFIL, :ORDEM, :CAMPO_DESTINO, :ORIGEM, :COLUNA, :VALOR_FIXO, :VALOR_PADRAO, ' +
         ':PADRAO_SE_INEXISTENTE, :PADRAO_SE_VAZIO, :PADRAO_SE_INVALIDO, :GENERATOR, :EXPRESSAO, :CONSULTA_TABELA, ' +
-        ':CONSULTA_CAMPO_PESQUISA, :CONSULTA_CAMPO_RETORNO, :CONSULTA_SE_NAO_ACHAR, :CONSULTA_SQL, :TRANSFORMACOES)';
+        ':CONSULTA_CAMPO_PESQUISA, :CONSULTA_CAMPO_RETORNO, :CONSULTA_SE_NAO_ACHAR, :CONSULTA_SQL, :TRANSFORMACOES, ' +
+        ':ATUALIZAR)';
       vOrdem := 0;
       for vCampo in APerfil.CamposMapeados do
       begin
@@ -277,6 +280,7 @@ begin
         vQry.ParamByName('CONSULTA_SE_NAO_ACHAR').AsString := cACOES_NAO_ENCONTRADO[vCampo.ConsultaSeNaoAchar].Codigo;
         vQry.ParamByName('CONSULTA_SQL').AsWideMemo := vCampo.ConsultaSql;
         vQry.ParamByName('TRANSFORMACOES').AsWideMemo := TransformacoesParaTexto(vCampo.Transformacoes);
+        vQry.ParamByName('ATUALIZAR').AsString := SimNao(vCampo.Atualizar);
         vQry.ExecSQL;
       end;
 

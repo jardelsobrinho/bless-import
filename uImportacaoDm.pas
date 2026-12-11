@@ -574,20 +574,22 @@ var
     vCamposGravar := nil;
     vValoresGravar := nil;
 
-    // Atualização: campos que não são chave nem gerados; vazio na planilha não apaga o valor que já existe
+    // Atualização: só os campos marcados no perfil, que não são chave nem gerados; vazio na planilha não apaga o
+    // valor que já existe
     if (FPerfil.Estrategia in [egAtualizar, egInserirOuAtualizar]) and (vQuantidade = 1) then
     begin
       for i := 0 to High(vCampos) do
       begin
         vValor := ALinha.Valores[i];
-        if EhChave(vIndices, i) or (vValor.Fonte = fvGerado) or VarIsNull(vValor.Valor) then
+        if not vCampos[i].Atualizar or EhChave(vIndices, i) or (vValor.Fonte = fvGerado) or
+          VarIsNull(vValor.Valor) then
           Continue;
         vCamposGravar := vCamposGravar + [vDestinos[i]];
         vValoresGravar := vValoresGravar + [vValor.Valor];
       end;
       if Length(vCamposGravar) = 0 then
       begin
-        AMotivo := 'já existe no destino e não há valor para atualizar (todos vazios)';
+        AMotivo := 'já existe no destino e nenhum campo marcado tem valor para atualizar';
         Exit(rgIgnorada);
       end;
       FDmDestino.Atualizar(FPerfil.TabelaDestino, vCamposGravar, vValoresGravar, vChaves, vValoresChave);

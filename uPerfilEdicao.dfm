@@ -1,4 +1,4 @@
-inherited frmPerfilEdicao: TfrmPerfilEdicao
+﻿inherited frmPerfilEdicao: TfrmPerfilEdicao
   BorderStyle = bsSizeable
   Caption = 'Perfil de importa'#231#227'o'
   ClientHeight = 760
@@ -257,6 +257,7 @@ inherited frmPerfilEdicao: TfrmPerfilEdicao
     ActivePage = tsBancoDestino
     Align = alClient
     TabOrder = 2
+    OnChange = pcPrincipalChange
     object tsBancoDestino: TTabSheet
       Caption = 'Tabela de Destino'
       object splDetalhe: TSplitter
@@ -858,11 +859,20 @@ inherited frmPerfilEdicao: TfrmPerfilEdicao
         Height = 15
         Caption = 'Campos-chave:'
       end
-      object lblAjudaChave: TLabel
-        Left = 180
+      object lblCamposAtualizar: TLabel
+        Left = 500
         Top = 83
-        Width = 520
+        Width = 250
         Height = 15
+        Caption = 'Campos a atualizar (registros existentes):'
+      end
+      object lblAjudaChave: TLabel
+        Left = 16
+        Top = 104
+        Width = 150
+        Height = 90
+        AutoSize = False
+        WordWrap = True
         Caption =
           'Identificam o registro no destino (ex.: CGC). Usados para saber' +
           ' se ele j'#225' existe.'
@@ -874,10 +884,10 @@ inherited frmPerfilEdicao: TfrmPerfilEdicao
         ParentFont = False
       end
       object lblAjudaEstrategia: TLabel
-        Left = 560
+        Left = 820
         Top = 104
-        Width = 520
-        Height = 220
+        Width = 390
+        Height = 380
         AutoSize = False
         WordWrap = True
       end
@@ -902,11 +912,42 @@ inherited frmPerfilEdicao: TfrmPerfilEdicao
       object clbCamposChave: TCheckListBox
         Left = 180
         Top = 104
-        Width = 360
+        Width = 300
         Height = 380
+        OnClickCheck = clbCamposChaveClickCheck
         Anchors = [akLeft, akTop, akBottom]
         ItemHeight = 17
         TabOrder = 2
+      end
+      object clbCamposAtualizar: TCheckListBox
+        Left = 500
+        Top = 104
+        Width = 300
+        Height = 348
+        OnClickCheck = clbCamposAtualizarClickCheck
+        Anchors = [akLeft, akTop, akBottom]
+        ItemHeight = 17
+        TabOrder = 3
+      end
+      object btnMarcarAtualizar: TButton
+        Left = 500
+        Top = 459
+        Width = 120
+        Height = 25
+        Anchors = [akLeft, akBottom]
+        Caption = 'Marcar todos'
+        TabOrder = 4
+        OnClick = btnMarcarAtualizarClick
+      end
+      object btnDesmarcarAtualizar: TButton
+        Left = 626
+        Top = 459
+        Width = 120
+        Height = 25
+        Anchors = [akLeft, akBottom]
+        Caption = 'Desmarcar todos'
+        TabOrder = 5
+        OnClick = btnDesmarcarAtualizarClick
       end
     end
   end

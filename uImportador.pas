@@ -1060,6 +1060,16 @@ begin
     end;
   end;
 
+  // Campos a atualizar: sem nenhum marcado, os registros que já existem ficam como estão
+  if (APerfil.Estrategia in [egAtualizar, egInserirOuAtualizar]) and (Length(APerfil.CamposAAtualizar) = 0) then
+  begin
+    if APerfil.Estrategia = egAtualizar then
+      Adicionar(gvErro, '', 'Nenhum campo marcado para atualizar (aba Gravação do perfil): não há o que gravar.')
+    else
+      Adicionar(gvAviso, '', 'Nenhum campo marcado para atualizar (aba Gravação do perfil): os registros que já ' +
+        'existem serão ignorados.');
+  end;
+
   // Obrigatórios sem mapeamento
   for vDestino in ACamposDestino do
     if vDestino.Obrigatorio and not vDestino.Calculado then

@@ -43,6 +43,7 @@ type
     procedure TestValidarPerfil;
     procedure TestValidarPerfilTabelaInexistente;
     procedure TestValidarCamposChave;
+    procedure TestValidarCamposAAtualizar;
     procedure TestConsultaEncontrada;
     procedure TestConsultaNaoEncontrada;
     procedure TestConsultaAmbiguaEFalha;
@@ -832,6 +833,43 @@ begin
     vPerfil.CamposChave := 'CGC';
     vProblemas := ValidarPerfil(vPerfil, True, vDestinos, True, ['CGC'], ['GEN_FORNECEDOR'], ['FORNECEDOR']);
     CheckEquals(0, Length(vProblemas), 'Chave CGC mapeada pela coluna: sem problemas');
+  finally
+    vPerfil.Free;
+  end;
+end;
+
+procedure TTestImportador.TestValidarCamposAAtualizar;
+var
+  vPerfil: TPerfil;
+  vDestinos: TArray<TCampoDestino>;
+  vProblemas: TArray<TProblemaPerfil>;
+begin
+  vDestinos := [Destino('CGC', 'VARCHAR(14)', ccTexto, 14, 0, True), Destino('CLIENTE', 'VARCHAR(1)', ccTexto, 1)];
+  vPerfil := TPerfil.Create;
+  try
+    vPerfil.TabelaDestino := 'FORNECEDOR';
+    vPerfil.CamposChave := 'CGC';
+    vPerfil.AdicionarCampo('CGC').Origem := ovColuna;
+    vPerfil.CampoPorNome('CGC').Coluna := 'CGC';
+    vPerfil.AdicionarCampo('CLIENTE').Origem := ovFixo;
+    vPerfil.CampoPorNome('CLIENTE').ValorFixo := 'T';
+
+    vPerfil.Estrategia := egAtualizar;
+    vProblemas := ValidarPerfil(vPerfil, True, vDestinos, True, ['CGC'], [], ['FORNECEDOR']);
+    CheckEquals(0, Length(vProblemas), 'Campo marcado: sem problemas');
+
+    vPerfil.CampoPorNome('CLIENTE').Atualizar := False;
+    vProblemas := ValidarPerfil(vPerfil, True, vDestinos, True, ['CGC'], [], ['FORNECEDOR']);
+    CheckTrue(TemProblema(vProblemas, gvErro, '', 'marcado para atualizar'), 'Só atualizar sem campo marcado é erro');
+
+    vPerfil.Estrategia := egInserirOuAtualizar;
+    vProblemas := ValidarPerfil(vPerfil, True, vDestinos, True, ['CGC'], [], ['FORNECEDOR']);
+    CheckTrue(TemProblema(vProblemas, gvAviso, '', 'marcado para atualizar'), 'Inserir ou atualizar só avisa');
+    CheckFalse(TemProblema(vProblemas, gvErro, '', 'marcado para atualizar'));
+
+    vPerfil.Estrategia := egIgnorarExistentes;
+    vProblemas := ValidarPerfil(vPerfil, True, vDestinos, True, ['CGC'], [], ['FORNECEDOR']);
+    CheckEquals(0, Length(vProblemas), 'Estratégia que não atualiza não confere a lista');
   finally
     vPerfil.Free;
   end;

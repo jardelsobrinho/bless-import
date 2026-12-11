@@ -23,6 +23,7 @@ type
     procedure TestColunasDoModelo;
     procedure TestColunasUsadas;
     procedure TestCamposChave;
+    procedure TestCamposAAtualizar;
     procedure TestEstrategiaEAcaoErro;
   end;
 
@@ -293,6 +294,41 @@ begin
     vPerfil.DefinirCamposChave(['tipo', ' numero ', '']);
     CheckEquals('TIPO;NUMERO', vPerfil.CamposChave);
   finally
+    vPerfil.Free;
+  end;
+end;
+
+procedure TTestPerfilModelo.TestCamposAAtualizar;
+var
+  vPerfil, vCopia: TPerfil;
+  vCampos: TArray<string>;
+begin
+  vPerfil := TPerfil.Create;
+  vCopia := TPerfil.Create;
+  try
+    vPerfil.CamposChave := 'CGC';
+    vPerfil.AdicionarCampo('CGC').Origem := ovColuna;
+    vPerfil.AdicionarCampo('CODIGO').Origem := ovGerado;
+    vPerfil.AdicionarCampo('CLIENTE').Origem := ovFixo;
+    vPerfil.AdicionarCampo('FORNECEDOR').Origem := ovFixo;
+    vPerfil.AdicionarCampo('FAX');
+
+    CheckTrue(vPerfil.CampoPorNome('CLIENTE').Atualizar, 'Campo novo vem marcado');
+    CheckFalse(vPerfil.CampoAtualizavel(vPerfil.CampoPorNome('CGC')), 'Chave não é atualizada');
+    CheckFalse(vPerfil.CampoAtualizavel(vPerfil.CampoPorNome('CODIGO')), 'Gerado não é atualizado');
+    CheckFalse(vPerfil.CampoAtualizavel(vPerfil.CampoPorNome('FAX')), 'Não mapeado não é atualizado');
+    CheckTrue(vPerfil.CampoAtualizavel(vPerfil.CampoPorNome('CLIENTE')));
+
+    vPerfil.CampoPorNome('CLIENTE').Atualizar := False;
+    vCampos := vPerfil.CamposAAtualizar;
+    CheckEquals(1, Length(vCampos), 'Só o marcado');
+    CheckEquals('FORNECEDOR', vCampos[0]);
+
+    vCopia.Assign(vPerfil);
+    CheckFalse(vCopia.CampoPorNome('CLIENTE').Atualizar, 'Assign leva a marcação');
+    CheckTrue(vCopia.CampoPorNome('FORNECEDOR').Atualizar);
+  finally
+    vCopia.Free;
     vPerfil.Free;
   end;
 end;

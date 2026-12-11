@@ -357,12 +357,13 @@
         DefaultRowHeight = 22
         FixedCols = 0
         RowCount = 2
-        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goRowSelect]
+        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goAlwaysShowEditor]
         TabOrder = 0
         Hint = 'Duplo clique: mostra o erro na pr'#233'-visualiza'#231#227'o'
         ParentShowHint = False
         ShowHint = True
         OnDblClick = grdErrosDblClick
+        OnGetEditText = GradeSomenteLeituraGetEditText
         ColWidths = (
           50
           160
@@ -384,8 +385,9 @@
         DefaultRowHeight = 22
         FixedCols = 0
         RowCount = 2
-        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goRowSelect]
+        Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goAlwaysShowEditor]
         TabOrder = 0
+        OnGetEditText = GradeSomenteLeituraGetEditText
         ColWidths = (
           50
           330

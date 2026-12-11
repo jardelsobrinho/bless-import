@@ -76,6 +76,7 @@ begin
   AdicionarTexto(Result, 'consultaCampoRetorno', ACampo.ConsultaCampoRetorno);
   Result.AddPair('consultaSeNaoAchar', cACOES_NAO_ENCONTRADO[ACampo.ConsultaSeNaoAchar].Codigo);
   AdicionarTexto(Result, 'consultaSql', ACampo.ConsultaSql);
+  Result.AddPair('atualizar', TJSONBool.Create(ACampo.Atualizar));
 
   vLista := TJSONArray.Create;
   for vTransformacao in ACampo.Transformacoes do
@@ -266,6 +267,9 @@ begin
     vCampo.ConsultaCampoRetorno := LerTexto(AObjeto, 'consultaCampoRetorno');
     vCampo.ConsultaSeNaoAchar := NaoEncontradoDoArquivo(LerTexto(AObjeto, 'consultaSeNaoAchar'));
     vCampo.ConsultaSql := LerTexto(AObjeto, 'consultaSql');
+    // Arquivos exportados antes desta opção não trazem o item: o campo continua sendo atualizado
+    if AObjeto.GetValue('atualizar') <> nil then
+      vCampo.Atualizar := LerBooleano(AObjeto, 'atualizar');
 
     vCampo.Transformacoes := nil;
     vLista := LerLista(AObjeto, 'transformacoes');

@@ -54,6 +54,10 @@ type
     lblCamposChave: TLabel;
     lblAjudaChave: TLabel;
     clbCamposChave: TCheckListBox;
+    lblCamposAtualizar: TLabel;
+    clbCamposAtualizar: TCheckListBox;
+    btnMarcarAtualizar: TButton;
+    btnDesmarcarAtualizar: TButton;
     lblAjudaEstrategia: TLabel;
     TabSheet2: TTabSheet;
     grdCampos: TStringGrid;
@@ -125,6 +129,11 @@ type
     procedure edtLinhaChange(Sender: TObject);
     procedure grdCamposClick(Sender: TObject);
     procedure cbxEstrategiaChange(Sender: TObject);
+    procedure pcPrincipalChange(Sender: TObject);
+    procedure clbCamposChaveClickCheck(Sender: TObject);
+    procedure clbCamposAtualizarClickCheck(Sender: TObject);
+    procedure btnMarcarAtualizarClick(Sender: TObject);
+    procedure btnDesmarcarAtualizarClick(Sender: TObject);
     procedure chkSoNaoUsadasClick(Sender: TObject);
     procedure grdColunasDrawCell(Sender: TObject; ACol, ARow: Integer; Rect: TRect; State: TGridDrawState);
     procedure grdColunasDblClick(Sender: TObject);
@@ -182,6 +191,8 @@ type
     procedure AtualizarExemplo;
     procedure LerCabecalho;
     procedure PreencherCamposChave;
+    procedure PreencherCamposAtualizar;
+    procedure MarcarTodosAtualizar(AMarcado: Boolean);
     procedure AtualizarAjudaEstrategia;
     function CamposChaveMarcados: TArray<string>;
     function LerTransformacaoDaTela(out ATransformacao: TTransformacao): Boolean;
@@ -471,6 +482,75 @@ begin
     for vChave in vChaves do
       if SameText(clbCamposChave.Items[i], vChave) then
         clbCamposChave.Checked[i] := True;
+
+  PreencherCamposAtualizar;
+end;
+
+procedure TfrmPerfilEdicao.PreencherCamposAtualizar;
+var
+  vNomes: TStringList;
+  vCampo: TCampoPerfil;
+  i: Integer;
+begin
+  // A lista depende dos campos-chave marcados na tela (sem a lista de chaves, valem os que o perfil já tinha)
+  if clbCamposChave.Items.Count > 0 then
+    FPerfil.DefinirCamposChave(CamposChaveMarcados);
+
+  vNomes := TStringList.Create;
+  try
+    for vCampo in FPerfil.Campos do
+      if FPerfil.CampoAtualizavel(vCampo) then
+        vNomes.Add(vCampo.CampoDestino);
+    vNomes.Sort;
+    clbCamposAtualizar.Items.Assign(vNomes);
+  finally
+    vNomes.Free;
+  end;
+
+  for i := 0 to clbCamposAtualizar.Items.Count - 1 do
+    clbCamposAtualizar.Checked[i] := FPerfil.CampoPorNome(clbCamposAtualizar.Items[i]).Atualizar;
+end;
+
+procedure TfrmPerfilEdicao.MarcarTodosAtualizar(AMarcado: Boolean);
+var
+  i: Integer;
+begin
+  for i := 0 to clbCamposAtualizar.Items.Count - 1 do
+  begin
+    clbCamposAtualizar.Checked[i] := AMarcado;
+    FPerfil.CampoPorNome(clbCamposAtualizar.Items[i]).Atualizar := AMarcado;
+  end;
+end;
+
+procedure TfrmPerfilEdicao.pcPrincipalChange(Sender: TObject);
+begin
+  // O mapeamento é editado nas outras abas
+  if pcPrincipal.ActivePage = tsGravacao then
+    PreencherCamposAtualizar;
+end;
+
+procedure TfrmPerfilEdicao.clbCamposChaveClickCheck(Sender: TObject);
+begin
+  PreencherCamposAtualizar;
+end;
+
+procedure TfrmPerfilEdicao.clbCamposAtualizarClickCheck(Sender: TObject);
+var
+  i: Integer;
+begin
+  i := clbCamposAtualizar.ItemIndex;
+  if i >= 0 then
+    FPerfil.CampoPorNome(clbCamposAtualizar.Items[i]).Atualizar := clbCamposAtualizar.Checked[i];
+end;
+
+procedure TfrmPerfilEdicao.btnMarcarAtualizarClick(Sender: TObject);
+begin
+  MarcarTodosAtualizar(True);
+end;
+
+procedure TfrmPerfilEdicao.btnDesmarcarAtualizarClick(Sender: TObject);
+begin
+  MarcarTodosAtualizar(False);
 end;
 
 procedure TfrmPerfilEdicao.AtualizarAjudaEstrategia;
@@ -482,6 +562,9 @@ begin
     Exit;
   vEstrategia := TEstrategiaGravacao(cbxEstrategia.ItemIndex);
   clbCamposChave.Enabled := EstrategiaUsaChave(vEstrategia);
+  clbCamposAtualizar.Enabled := vEstrategia in [egAtualizar, egInserirOuAtualizar];
+  btnMarcarAtualizar.Enabled := clbCamposAtualizar.Enabled;
+  btnDesmarcarAtualizar.Enabled := clbCamposAtualizar.Enabled;
 
   case vEstrategia of
     egInserir:
@@ -498,8 +581,9 @@ begin
       vTexto := 'Lê e valida todas as linhas e registra os erros, sem gravar nada no destino.';
   end;
   if vEstrategia in [egAtualizar, egInserirOuAtualizar] then
-    vTexto := vTexto + sLineBreak + sLineBreak + 'Na atualização: os campos-chave e os valores gerados não são ' +
-      'alterados, e um valor vazio na planilha não apaga o valor que já existe no destino.';
+    vTexto := vTexto + sLineBreak + sLineBreak + 'Na atualização: só os campos marcados em "Campos a atualizar" são ' +
+      'alterados; os desmarcados são gravados apenas nos registros novos. Os campos-chave e os valores gerados não ' +
+      'são alterados, e um valor vazio na planilha não apaga o valor que já existe no destino.';
   if EstrategiaUsaChave(vEstrategia) then
     vTexto := vTexto + sLineBreak + sLineBreak + 'Se os campos-chave encontrarem mais de um registro, a linha ' +
       'não é gravada e vai para os erros.';

@@ -57,6 +57,7 @@ type
     procedure grdPreviaDrawCell(Sender: TObject; ACol, ARow: Integer; Rect: TRect; State: TGridDrawState);
     procedure grdPreviaSelectCell(Sender: TObject; ACol, ARow: Integer; var CanSelect: Boolean);
     procedure grdErrosDblClick(Sender: TObject);
+    procedure GradeSomenteLeituraGetEditText(Sender: TObject; ACol, ARow: Integer; var Value: string);
     procedure btnImportarClick(Sender: TObject);
     procedure btnCancelarClick(Sender: TObject);
     procedure btnNaoRetomarClick(Sender: TObject);
@@ -137,6 +138,8 @@ procedure TfrmImportacao.LimparGrade(AGrade: TStringGrid; const ATitulos: array 
 var
   i: Integer;
 begin
+  // Fecha o editor da célula (grades de erros/ignoradas) para ele não ficar com o texto antigo
+  AGrade.EditorMode := False;
   for i := 0 to AGrade.RowCount - 1 do
     AGrade.Rows[i].Clear;
   AGrade.RowCount := 2;
@@ -514,6 +517,20 @@ begin
   grdPrevia.SetFocus;
 end;
 
+procedure TfrmImportacao.GradeSomenteLeituraGetEditText(Sender: TObject; ACol, ARow: Integer; var Value: string);
+var
+  vGrade: TStringGrid;
+  i: Integer;
+begin
+  // Grades de erros/ignoradas: o editor da célula serve só para selecionar e copiar parte do texto
+  // (Ctrl+C ou botão direito > Copiar); em modo somente leitura não aceita digitar, colar nem apagar.
+  // O editor (TInplaceEdit) é filho da grade (a propriedade InplaceEditor é protegida).
+  vGrade := TStringGrid(Sender);
+  for i := 0 to vGrade.ControlCount - 1 do
+    if vGrade.Controls[i] is TInplaceEdit then
+      SendMessage(TInplaceEdit(vGrade.Controls[i]).Handle, EM_SETREADONLY, 1, 0);
+end;
+
 { Importação (gravação) }
 
 procedure TfrmImportacao.FormCloseQuery(Sender: TObject; var CanClose: Boolean);
@@ -599,7 +616,10 @@ begin
 end;
 
 procedure TfrmImportacao.btnImportarClick(Sender: TObject);
+const
+  cMAXIMO_CAMPOS_CONFIRMACAO = 20;
 var
+  vAtualizar: TArray<string>;
   vProblema: TProblemaPerfil;
   vResumo: TResumoImportacao;
   vErros: TArray<TErroImportacao>;
@@ -633,6 +653,18 @@ begin
     FDm.Perfil.TabelaDestino, cESTRATEGIAS[FDm.Perfil.Estrategia].Nome, cACOES_ERRO[FDm.Perfil.AcaoErro].Nome]);
   if EstrategiaUsaChave(FDm.Perfil.Estrategia) then
     vMensagem := vMensagem + sLineBreak + 'Campos-chave: ' + FDm.Perfil.CamposChave;
+  if FDm.Perfil.Estrategia in [egAtualizar, egInserirOuAtualizar] then
+  begin
+    vAtualizar := FDm.Perfil.CamposAAtualizar;
+    if Length(vAtualizar) = 0 then
+      vMensagem := vMensagem + sLineBreak + 'Campos a atualizar: nenhum'
+    else if Length(vAtualizar) <= cMAXIMO_CAMPOS_CONFIRMACAO then
+      vMensagem := vMensagem + sLineBreak + 'Campos a atualizar: ' + string.Join(', ', vAtualizar)
+    else
+      vMensagem := vMensagem + sLineBreak + Format('Campos a atualizar: %s e mais %d',
+        [string.Join(', ', Copy(vAtualizar, 0, cMAXIMO_CAMPOS_CONFIRMACAO)),
+        Length(vAtualizar) - cMAXIMO_CAMPOS_CONFIRMACAO]);
+  end;
   if FRetomadaExecucao > 0 then
   begin
     vMensagem := vMensagem + sLineBreak + sLineBreak + Format('RETOMADA da execução %d: começa na linha %d ' +

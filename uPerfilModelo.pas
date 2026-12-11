@@ -48,6 +48,7 @@ type
     ConsultaSeNaoAchar: TAcaoNaoEncontrado;
     ConsultaSql: string;       // ovConsultaSql: SELECT com {Coluna} e {valor}
     Transformacoes: TArray<TTransformacao>;
+    Atualizar: Boolean;        // False = só grava na inserção; não altera o registro que já existe
     constructor Create(const ACampoDestino: string);
     procedure Assign(AOrigem: TCampoPerfil);
     function Mapeado: Boolean;
@@ -87,6 +88,10 @@ type
     function CamposMapeados: TArray<TCampoPerfil>;
     function ListaCamposChave: TArray<string>;
     procedure DefinirCamposChave(const ACampos: TArray<string>);
+    // Campo que a atualização pode alterar: mapeado, não gerado e fora dos campos-chave
+    function CampoAtualizavel(ACampo: TCampoPerfil): Boolean;
+    // Nomes dos campos atualizáveis que estão marcados para atualizar
+    function CamposAAtualizar: TArray<string>;
     property Campos: TObjectList<TCampoPerfil> read FCampos;
   end;
 
@@ -185,6 +190,7 @@ begin
   PadraoSeVazio := True;
   PadraoSeInvalido := False;
   ConsultaSeNaoAchar := anePendencia;
+  Atualizar := True;
 end;
 
 procedure TCampoPerfil.Assign(AOrigem: TCampoPerfil);
@@ -205,6 +211,7 @@ begin
   ConsultaSeNaoAchar := AOrigem.ConsultaSeNaoAchar;
   ConsultaSql := AOrigem.ConsultaSql;
   Transformacoes := Copy(AOrigem.Transformacoes);
+  Atualizar := AOrigem.Atualizar;
 end;
 
 function TCampoPerfil.Mapeado: Boolean;
@@ -407,6 +414,27 @@ begin
         CamposChave := CamposChave + ';';
       CamposChave := CamposChave + UpperCase(Trim(vCampo));
     end;
+end;
+
+function TPerfil.CampoAtualizavel(ACampo: TCampoPerfil): Boolean;
+var
+  vChave: string;
+begin
+  Result := ACampo.Mapeado and (ACampo.Origem <> ovGerado);
+  if Result then
+    for vChave in ListaCamposChave do
+      if SameText(vChave, ACampo.CampoDestino) then
+        Exit(False);
+end;
+
+function TPerfil.CamposAAtualizar: TArray<string>;
+var
+  vCampo: TCampoPerfil;
+begin
+  Result := nil;
+  for vCampo in FCampos do
+    if vCampo.Atualizar and CampoAtualizavel(vCampo) then
+      Result := Result + [vCampo.CampoDestino];
 end;
 
 function TPerfil.CamposMapeados: TArray<TCampoPerfil>;

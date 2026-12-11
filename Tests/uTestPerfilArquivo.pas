@@ -13,6 +13,7 @@ type
     procedure VerificarErro(const ATexto, ATrechoDaMensagem: string);
   published
     procedure TestIdaEVolta;
+    procedure TestArquivoAntigoSemAtualizar;
     procedure TestVariosPerfis;
     procedure TestNaoLevaIdNemNaoMapeados;
     procedure TestFormatoDesconhecido;
@@ -58,6 +59,7 @@ begin
   vCampo := Result.AdicionarCampo('CLIENTE');
   vCampo.Origem := ovFixo;
   vCampo.ValorFixo := 'T';
+  vCampo.Atualizar := False;
 
   vCampo := Result.AdicionarCampo('NUMERO_DOC');
   vCampo.Origem := ovPadrao;
@@ -161,6 +163,7 @@ begin
         CheckTrue(vCampoOriginal.ConsultaSeNaoAchar = vCampoLido.ConsultaSeNaoAchar,
           vCampoOriginal.CampoDestino + ': consulta sem resultado');
         CheckEquals(vCampoOriginal.ConsultaSql, vCampoLido.ConsultaSql);
+        CheckEquals(vCampoOriginal.Atualizar, vCampoLido.Atualizar, vCampoOriginal.CampoDestino + ': atualizar');
         CheckEquals(Length(vCampoOriginal.Transformacoes), Length(vCampoLido.Transformacoes));
         for j := 0 to High(vCampoOriginal.Transformacoes) do
         begin
@@ -173,6 +176,21 @@ begin
     end;
   finally
     vOriginal.Free;
+  end;
+end;
+
+procedure TTestPerfilArquivo.TestArquivoAntigoSemAtualizar;
+var
+  vLista: TObjectList<TPerfilExportado>;
+begin
+  vLista := Ler('{"formato": 1, "perfis": [{"nome": "P", "tabelaDestino": "T", "linhaCabecalho": 1, ' +
+    '"linhaInicial": 2, "estrategia": "INSERIR", "acaoErro": "CONTINUAR", "campos": [{"campo": "CGC", ' +
+    '"origem": "FIXO", "valorFixo": "1", "padraoSeInexistente": true, "padraoSeVazio": true, ' +
+    '"padraoSeInvalido": false}]}]}');
+  try
+    CheckTrue(vLista[0].Perfil.CampoPorNome('CGC').Atualizar, 'Arquivo antigo: campo continua sendo atualizado');
+  finally
+    vLista.Free;
   end;
 end;
 
